@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>YouTube GIF Generator</title>
+
+<style>
+
+body{
+font-family: Arial;
+max-width:700px;
+margin:auto;
+padding:40px;
+}
+
+input,button{
+padding:8px;
+margin:5px;
+width:100%;
+}
+
+#result{
+margin-top:20px;
+}
+
+#error{
+color:red;
+white-space:pre-wrap;
+}
+
+img{
+max-width:100%;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>YouTube → GIF Generator</h2>
+
+<input id="url" placeholder="YouTube URL">
+
+<input id="start" type="number" placeholder="Start time (seconds)">
+
+<input id="duration" type="number" value="1" placeholder="Duration">
+
+<input id="width" type="number" value="480" placeholder="GIF Width">
+
+<input id="fps" type="number" value="15" placeholder="FPS">
+
+<button onclick="generateGif()">Generate GIF</button>
+
+<p id="status"></p>
+<p id="error"></p>
+
+<div id="result"></div>
+
+<script>
+
+async function generateGif(){
+
+const url = document.getElementById("url").value
+const start = document.getElementById("start").value
+const duration = document.getElementById("duration").value
+const width = document.getElementById("width").value
+const fps = document.getElementById("fps").value
+
+document.getElementById("status").innerText = "Processing..."
+document.getElementById("error").innerText = ""
+document.getElementById("result").innerHTML = ""
+
+try{
+
+const response = await fetch("/generate_gif",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+url:url,
+start:start,
+duration:duration,
+width:width,
+fps:fps
+})
+})
+
+if(!response.ok){
+
+const err = await response.json()
+throw new Error(err.error || "Unknown server error")
+
+}
+
+const blob = await response.blob()
+const gifUrl = URL.createObjectURL(blob)
+
+document.getElementById("status").innerText = ""
+
+document.getElementById("result").innerHTML = `
+<h3>Preview</h3>
+<img src="${gifUrl}">
+<br><br>
+<a href="${gifUrl}" download="clip.gif">
+<button>Download GIF</button>
+</a>
+`
+
+}
+catch(err){
+
+document.getElementById("status").innerText = ""
+document.getElementById("error").innerText = "Error:\n" + err.message
+
+}
+
+}
+
+</script>
+
+</body>
+</html>

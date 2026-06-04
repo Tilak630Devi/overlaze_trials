@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Channel YouTube Live Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <div class="container mx-auto px-4 py-10 max-w-6xl">
+        
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-8 mb-10">
+            <div>
+                <h1 class="text-4xl font-black tracking-tight text-white flex items-center gap-3">
+                    <span class="text-red-500 animate-pulse">🔴</span> Live Stream Monitor
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Real-time multi-tenant WebSub tracking telemetry hub.</p>
+            </div>
+            <a href="/auth/login" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-red-950/50 flex items-center gap-2 transform active:scale-95">
+                <span>➕</span> Connect Streamer Account
+            </a>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-y-6">
+                <h2 class="text-xl font-bold tracking-wide text-slate-300 flex items-center gap-2">
+                    <span>📡</span> Monitored Channel Operations
+                </h2>
+                
+                <div id="channels-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="col-span-full py-12 text-center bg-slate-900/50 rounded-2xl border border-slate-800 text-slate-500">
+                        <span class="block text-2xl mb-2">🔄</span> Loading connected channel feeds state grids...
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <h2 class="text-xl font-bold tracking-wide text-slate-300 flex items-center gap-2">
+                    <span>🧪</span> WebSub Hub Sandbox Simulator
+                </h2>
+                
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-5">
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Simulate an incoming Google PubSubHubbub asynchronous broadcast notification without relying on a live external payload delivery.
+                    </p>
+                    
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Select Active Target Channel</label>
+                        <select id="sim-channel-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-red-500 transition-all font-mono">
+                            <option value="">-- No Channels Authorized --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Simulated Stream Video ID</label>
+                        <input type="text" id="sim-video-id" value="dQw4w9WgXcQ" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-red-400 focus:outline-none focus:border-red-500 transition-all">
+                    </div>
+
+                    <button onclick="fireSimulatedWebSub()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold py-3 px-4 rounded-xl text-sm transition-all border border-slate-700 shadow-md active:scale-[0.98]">
+                        Dispatch Mock WebSub XML Data
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // System state background pooling cycle settings mappings metrics definitions variables
+        async function reloadDashboardTelemetry() {
+            try {
+                const response = await fetch('/api/stream-status');
+                const channels = await response.json();
+                
+                renderChannelsGrid(channels);
+                repopulateSandboxSelector(channels);
+            } catch (error) {
+                console.error("[Telemetry Engine Failure]: Unable to coordinate tracking states updates:", error);
+            }
+        }
+
+        // Handles dynamically changing dashboard states and color motifs
+        function renderChannelsGrid(channels) {
+            const container = document.getElementById('channels-container');
+            if (channels.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-12 text-center bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 text-slate-500">
+                        <span class="block text-3xl mb-3">📭</span> No channels configured. Authenticate accounts using the button above.
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = channels.map(channel => {
+                let statusClasses = "";
+                let badgeClasses = "";
+                
+                // Color configuration mapping logic based on parsed channel live statuses
+                if (channel.status === "LIVE / STARTED") {
+                    statusClasses = "border-emerald-500/40 bg-gradient-to-br from-slate-900 to-emerald-950/20 shadow-emerald-950/20";
+                    badgeClasses = "bg-emerald-500 text-white font-extrabold animate-pulse";
+                } else if (channel.status === "INTERRUPTED") {
+                    statusClasses = "border-amber-500/40 bg-gradient-to-br from-slate-900 to-amber-950/20 shadow-amber-950/20";
+                    badgeClasses = "bg-amber-500 text-slate-950 font-bold";
+                } else {
+                    statusClasses = "border-slate-800 bg-slate-900 shadow-black/40";
+                    badgeClasses = "bg-slate-800 text-slate-400 font-medium";
+                }
+
+                return `
+                    <div class="border rounded-2xl p-6 transition-all duration-300 shadow-xl flex flex-col justify-between ${statusClasses}">
+                        <div>
+                            <div class="flex justify-between items-start gap-2 mb-4">
+                                <h3 class="text-lg font-bold text-white truncate max-w-[180px]" title="${channel.channel_name}">
+                                    ${channel.channel_name}
+                                </h3>
+                                <span class="px-2.5 py-1 rounded-full text-[10px] tracking-wider uppercase ${badgeClasses}">
+                                    ${channel.status}
+                                </span>
+                            </div>
+                            
+                            <p class="text-xs text-slate-400 flex items-center gap-1.5 mb-5">
+                                <span class="text-slate-600 font-medium">Video ID:</span>
+                                <span class="font-mono bg-slate-950 px-2 py-0.5 rounded text-slate-300 border border-slate-800">${channel.video_id}</span>
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800/80 text-[10px] font-mono">
+                            <div>
+                                <span class="text-slate-500 block">lifecycle</span>
+                                <span class="text-slate-300 font-semibold">${channel.lifecycle}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block">recording</span>
+                                <span class="text-slate-300 font-semibold">${channel.recording}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Dynamically updates the sandbox selection component options list
+        function repopulateSandboxSelector(channels) {
+            const selector = document.getElementById('sim-channel-select');
+            const cachedValue = selector.value;
+            
+            if(channels.length === 0) {
+                selector.innerHTML = '<option value="">-- No Channels Authorized --</option>';
+                return;
+            }
+
+            selector.innerHTML = channels.map(c => 
+                `<option value="${c.channel_id}">${c.channel_name} (${c.channel_id})</option>`
+            ).join('');
+            
+            if (cachedValue && channels.some(c => c.channel_id === cachedValue)) {
+                selector.value = cachedValue;
+            }
+        }
+
+        // Dispatches simulated XML string data bodies to test webhook pipelines internally
+        async function fireSimulatedWebSub() {
+            const channelId = document.getElementById('sim-channel-select').value;
+            const videoId = document.getElementById('sim-video-id').value.trim();
+
+            if (!channelId) {
+                alert("Please connect and authorize at least one channel before generating a sandbox simulation.");
+                return;
+            }
+            if (!videoId) {
+                alert("The Video ID field cannot be empty.");
+                return;
+            }
+
+            // Construct standard WebSub PubSubHubbub XML format atom stream model payload structure configuration
+            const mockAtomXml = `<?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+                <link rel="hub" href="https://pubsubhubbub.appspot.com"/>
+                <link rel="self" href="https://www.youtube.com/xml/feeds/videos.xml?channel_id=${channelId}"/>
+                <title>YouTube Video Feed Update Sandbox Simulation Event</title>
+                <updated>2026-06-05T12:00:00+00:00</updated>
+                <entry>
+                    <id>yt:video:${videoId}</id>
+                    <yt:videoId>${videoId}</yt:videoId>
+                    <yt:channelId>${channelId}</yt:channelId>
+                    <title>Mock Broadcast State Stream Change Trigger</title>
+                    <link rel="alternate" href="https://www.youtube.com/watch?v=${videoId}"/>
+                    <author>
+                        <name>Sandbox Environment Interface Component</name>
+                        <uri>https://www.youtube.com/channel/${channelId}</uri>
+                    </author>
+                </entry>
+            </feed>`;
+
+            try {
+                const response = await fetch('/webhook', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/xml' },
+                    body: mockAtomXml
+                });
+                
+                if(response.ok) {
+                    alert(`XML payload for channel [${channelId}] dispatched to /webhook successfully! Monitoring grid refreshing...`);
+                    reloadDashboardTelemetry();
+                } else {
+                    alert(`Webhook endpoint responded with an execution error status code: ${response.status}`);
+                }
+            } catch (err) {
+                console.error("[Sandbox Dispatch Execution Crash Details]:", err);
+            }
+        }
+
+        // Initialize state engine monitoring behaviors and bootstrap looping intervals setup triggers
+        reloadDashboardTelemetry();
+        setInterval(reloadDashboardTelemetry, 5000); // Polling update interval configured to execute every 5 seconds
+    </script>
+</body>
+</html>
